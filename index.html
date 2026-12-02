@@ -188,6 +188,15 @@ async function checkRange() {
 }
 setInterval(checkRange, 4000);
 
+/* ---------- Phone fingerprint (hardware traits, survives incognito) ---------- */
+async function getFingerprint() {
+  let gl = '';
+  try { const c = document.createElement('canvas').getContext('webgl'); const e = c.getExtension('WEBGL_debug_renderer_info'); gl = c.getParameter(e.UNMASKED_RENDERER_WEBGL); } catch (e) {}
+  const t = [Math.min(screen.width, screen.height), Math.max(screen.width, screen.height), devicePixelRatio, navigator.hardwareConcurrency, navigator.deviceMemory, navigator.platform, Intl.DateTimeFormat().resolvedOptions().timeZone, navigator.language, gl].join('|');
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
+
 /* ---------- Submit (the database trigger re-checks everything) ---------- */
 btn.addEventListener('click', async () => {
   const name = $('name').value.trim(), index = indexInput.value.trim();
@@ -198,7 +207,7 @@ btn.addEventListener('click', async () => {
   btn.disabled = true; btn.dataset.busy = '1'; btn.textContent = 'Verifying & Recording...';
   const { error } = await supabase.from('attendance').insert([{
     class_id: classId, session_id: sessionId, student: name,
-    index_number: index, device_id: deviceId, lat: sLat, lng: sLng
+    index_number: index, device_id: deviceId, fingerprint: await getFingerprint(), lat: sLat, lng: sLng
   }]);
   delete btn.dataset.busy;
 
