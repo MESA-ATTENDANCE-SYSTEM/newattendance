@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Department Admin | TTU Mechanical Engineering</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--blue:#004085;--gold:#ffc107;--bg:#f4f7fa}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{font-family:'Inter',sans-serif;background:var(--bg);margin:0;color:#1e293b}
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--blue),#001a35);padding:20px}
+.login-card{background:#fff;padding:2rem;border-radius:1.5rem;width:100%;max-width:340px;text-align:center}
+.login-card h2{color:var(--blue);margin:0 0 1rem}
+#app{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+aside{background:#fff;padding:20px;border-right:1px solid #e2e8f0}
+main{padding:24px;overflow-x:auto}
+@media(max-width:900px){#app{grid-template-columns:1fr}}
+label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;margin-top:12px;display:block}
+input,select{width:100%;padding:11px;margin-top:5px;border:1px solid #e2e8f0;border-radius:10px;font-size:16px;background:#f8fafc}
+.btn{width:100%;padding:12px;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer;font-size:14px}
+.blue{background:var(--blue);color:#fff}.gold{background:var(--gold)}.green{background:#10b981;color:#fff}
+.red{background:#fee2e2;color:#dc2626}.grey{background:#f1f5f9;color:#475569}
+.btn:disabled{opacity:.6}
+#timer{margin-top:10px;padding:10px;border-radius:10px;background:#fef2f2;color:#dc2626;font-weight:700;font-size:13px;text-align:center}
+#qr{display:flex;justify-content:center;margin:16px 0;padding:8px;background:#fff;border:1px solid #eee;border-radius:12px}
+.stat{background:#fff;border:1px solid #f1f5f9;border-radius:14px;padding:14px 18px;display:inline-block;margin-bottom:16px}
+.stat b{font-size:24px;display:block}
+.tbl{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:420px}
+th{background:#f8fafc;padding:12px;text-align:left;font-size:11px;color:#64748b;text-transform:uppercase}
+td{padding:12px;border-bottom:1px solid #f1f5f9;font-size:14px}
+hr{border:0;border-top:1px solid #f1f5f9;margin:16px 0}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <div style="font-size:38px">🛡️</div>
+    <h2>Department Portal</h2>
+    <input type="email" id="email" placeholder="Admin email" autocomplete="username">
+    <input type="password" id="pass" placeholder="Password" autocomplete="current-password" style="margin-top:10px">
+    <button class="btn blue" id="loginBtn">Sign in</button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside>
+    <h3 style="color:var(--blue);margin:0 0 6px">Admin Panel</h3>
+    <label>Level</label>
+    <select id="level"><option>100</option><option>200</option><option selected>300</option><option>400</option></select>
+    <label>Department</label>
+    <select id="dept"><option value="Mechanical">Mechanical</option></select>
+    <label>Class Section</label>
+    <select id="section"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select>
+    <label>Course Name</label>
+    <input type="text" id="course" list="courses" placeholder="eg. Thermodynamics">
+    <datalist id="courses"></datalist>
+    <label>Lecturer Name</label>
+    <input type="text" id="lecturer" placeholder="Lecturer Name">
+    <label>Date</label>
+    <input type="date" id="date">
+    <label>Attendance Duration</label>
+    <select id="duration"><option value="5">5 Minutes</option><option value="10" selected>10 Minutes</option><option value="15">15 Minutes</option><option value="20">20 Minutes</option><option value="30">30 Minutes</option><option value="60">1 Hour</option></select>
+    <div id="timer" hidden>⏳ Closes in: <span id="left">--:--</span></div>
+    <div id="qr"></div>
+    <button class="btn blue" id="openBtn">📍 Sync Room GPS &amp; Open</button>
+    <button class="btn red" id="endBtn" hidden>End Attendance Now</button>
+    <hr>
+    <label>Reset a student's device</label>
+    <input type="text" id="resetIndex" placeholder="DP/CEA/24/112" maxlength="13">
+    <button class="btn grey" id="resetBtn">Reset device</button>
+    <hr>
+    <button class="btn gold" id="semBtn">Semester Compiler</button>
+    <button class="btn grey" id="dayBtn">Daily View</button>
+    <button class="btn green" id="csvBtn">Export View</button>
+    <button class="btn red" id="logoutBtn">🔒 Logout</button>
+  </aside>
+  <main>
+    <div class="stat"><span id="countLabel" style="font-size:11px;color:#64748b;font-weight:700">PRESENT TODAY</span><b id="count">0</b></div>
+    <h2 id="title" style="margin:0 0 4px;color:var(--blue)">Attendance Log</h2>
+    <p id="sub" style="color:#64748b;font-size:13px;margin:0 0 18px"></p>
+    <div class="tbl"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div>
+  </main>
+</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+/* ====== SET THESE ====== */
+const SUPABASE_URL = 'https://rzvuaedbudiucsgpxzdj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_6hh1yNPLUaKfby9oSdVK8g_EQDVFj5a';
+const STUDENT_PAGE_URL = 'https://ygideon75-cpu.github.io/newattendance/';   // <-- change this (keep the final slash)
+/* ======================= */
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let mode = 'daily', countdown = null, savedClasses = [], table = { head: [], rows: [] };
+
+const cid = () => `${$('dept').value}_${$('level').value}_${$('course').value.trim().replace(/\s+/g, '_')}_${$('section').value}`.toLowerCase();
+const d0 = new Date(); $('date').value = `${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
+
+/* ---------- Login ---------- */
+function showApp() { $('login').hidden = true; $('app').hidden = false; loadClasses(); setInterval(() => { if (mode === 'daily') refresh(); }, 10000); }
+async function login() {
+  $('loginBtn').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
+  if (error) { $('loginBtn').disabled = false; return alert('Denied: ' + error.message); }
+  const { data: ok } = await sb.rpc('is_admin');
+  if (!ok) { await sb.auth.signOut(); $('loginBtn').disabled = false; return alert('Denied: this account is not an administrator.'); }
+  $('loginBtn').disabled = false; showApp();
+}
+$('loginBtn').onclick = login;
+$('pass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
+$('logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+sb.auth.getSession().then(async ({ data }) => {
+  if (data.session) { const { data: ok } = await sb.rpc('is_admin'); if (ok) showApp(); }
+});
+
+/* ---------- Classes ---------- */
+async function loadClasses() {
+  const { data } = await sb.from('classes').select('id,name,department,level,section,lecturer_name');
+  savedClasses = data || [];
+  fillCourses(); refresh();
+}
+function fillCourses() {
+  const l = $('level').value, d = $('dept').value.toLowerCase(), s = $('section').value.toUpperCase();
+  $('courses').innerHTML = '';
+  savedClasses.filter(c => String(c.level) === l && String(c.department).toLowerCase() === d && String(c.section).toUpperCase() === s)
+    .forEach(c => { const o = document.createElement('option'); o.value = c.name; $('courses').appendChild(o); });
+}
+function onContext() {
+  fillCourses();
+  const m = savedClasses.find(c => c.id === cid());
+  $('lecturer').value = m ? (m.lecturer_name || '') : '';
+  checkSession(); refresh();
+}
+['level', 'dept', 'section'].forEach(i => $(i).addEventListener('change', () => { $('course').value = ''; $('lecturer').value = ''; stopTimer(); onContext(); }));
+$('course').addEventListener('change', onContext);
+$('course').addEventListener('input', refresh);
+$('date').addEventListener('change', () => { mode = 'daily'; refresh(); });
+
+/* ---------- Session ---------- */
+function stopTimer() { clearInterval(countdown); $('timer').hidden = true; $('endBtn').hidden = true; }
+function startTimer(sec) {
+  clearInterval(countdown); $('timer').hidden = false; $('endBtn').hidden = false;
+  const tick = () => {
+    if (sec <= 0) { stopTimer(); return; }
+    $('left').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; sec--;
+  };
+  tick(); countdown = setInterval(tick, 1000);
+}
+async function checkSession() {
+  if (!$('course').value.trim()) return stopTimer();
+  const { data } = await sb.rpc('get_active_session', { p_class_id: cid() });
+  if (data && data.is_open && data.remaining_seconds > 0) startTimer(data.remaining_seconds); else stopTimer();
+}
+$('openBtn').onclick = () => {
+  const c = $('course').value.trim(), lec = $('lecturer').value.trim();
+  if (!c || !lec) return alert('Fill in both Course Name and Lecturer Name!');
+  const mins = parseInt($('duration').value) || 10;
+  $('openBtn').disabled = true; $('openBtn').textContent = '⏳ Syncing GPS...';
+  const reset = () => { $('openBtn').disabled = false; $('openBtn').textContent = '📍 Sync Room GPS & Open'; };
+  navigator.geolocation.getCurrentPosition(async p => {
+    const { data, error } = await sb.rpc('open_attendance_session', {
+      p_class_id: cid(), p_name: c, p_department: $('dept').value, p_level: $('level').value,
+      p_section: $('section').value, p_lecturer_name: lec,
+      p_lat: p.coords.latitude, p_lng: p.coords.longitude, p_duration_minutes: mins
+    });
+    reset();
+    if (error || !data?.success) return alert('Error: ' + (error ? error.message : 'could not open session'));
+    startTimer(mins * 60); alert(`✅ Session OPEN for ${c} for ${mins} minutes.`); loadClasses();
+  }, e => { reset(); alert('GPS Lock Failed: ' + e.message); }, { enableHighAccuracy: true, timeout: 15000 });
+};
+$('endBtn').onclick = async () => {
+  if (!confirm('Close attendance for this class now?')) return;
+  const { error } = await sb.rpc('close_attendance_session', { p_class_id: cid() });
+  if (error) return alert('Error: ' + error.message);
+  stopTimer(); alert('✅ Session closed.'); refresh();
+};
+$('resetBtn').onclick = async () => {
+  const idx = $('resetIndex').value.trim().toUpperCase();
+  if (!/^[A-Z]{2}\/[A-Z]{3}\/\d{2}\/\d{3}$/.test(idx)) return alert('Enter a valid index number.');
+  if (!$('course').value.trim()) return alert('Select the course first.');
+  if (!confirm(`Reset the registered device for ${idx} in this course?`)) return;
+  const { error } = await sb.rpc('reset_device_binding', { p_class_id: cid(), p_index_number: idx });
+  alert(error ? 'Error: ' + error.message : '✅ Device reset. The student can register a new phone.');
+};
+
+/* ---------- Log ---------- */
+function renderQR() {
+  $('qr').innerHTML = '';
+  if (!$('course').value.trim()) return;
+  new QRCode($('qr'), { text: `${STUDENT_PAGE_URL}?class=${encodeURIComponent(cid())}`, width: 160, height: 160 });
+}
+async function refresh() {
+  renderQR();
+  const c = $('course').value.trim(), s = $('section').value;
+  if (!c) { table = { head: [], rows: [] }; draw('Enter or select a course to load records.'); $('title').textContent = `Section ${s} Attendance`; return; }
+  if (mode === 'daily') {
+    const d = $('date').value;
+    const st = new Date(d + 'T00:00:00').toISOString(), en = new Date(d + 'T23:59:59.999').toISOString();
+    const { data } = await sb.from('attendance').select('created_at,student,index_number').eq('class_id', cid())
+      .gte('created_at', st).lte('created_at', en).order('created_at', { ascending: false });
+    $('countLabel').textContent = 'PRESENT'; $('count').textContent = data ? data.length : 0;
+    table = { head: ['Time', 'Student Name', 'Index No.', 'Status'],
+      rows: (data || []).map(x => [new Date(x.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), x.student, x.index_number, 'Verified']) };
+  } else {
+    const { data } = await sb.from('attendance').select('student,index_number').eq('class_id', cid());
+    const sum = {};
+    (data || []).forEach(r => { (sum[r.index_number] ||= { name: r.student, n: 0 }).n++; });
+    const sorted = Object.entries(sum).sort((a, b) => b[1].n - a[1].n);
+    $('countLabel').textContent = 'UNIQUE TOTAL'; $('count').textContent = sorted.length;
+    table = { head: ['Rank', 'Student Name', 'Index No.', 'Total Presence'], rows: sorted.map(([i, v], k) => ['#' + (k + 1), v.name, i, v.n + ' Weeks']) };
+  }
+  $('title').textContent = `${c} (Sec ${s})`;
+  $('sub').textContent = `${$('dept').value} | L${$('level').value} | ${$('lecturer').value || 'No lecturer specified'}`;
+  draw('No records found.');
+}
+function draw(emptyMsg) {
+  $('head').innerHTML = table.head.map(h => `<th>${esc(h)}</th>`).join('');
+  $('list').innerHTML = table.rows.length
+    ? table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')
+    : `<tr><td colspan="4" style="text-align:center;padding:30px">${esc(emptyMsg)}</td></tr>`;
+}
+$('semBtn').onclick = () => { mode = 'semester'; refresh(); };
+$('dayBtn').onclick = () => { mode = 'daily'; refresh(); };
+
+const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+$('csvBtn').onclick = () => {
+  if (!table.rows.length) return alert('Nothing to export.');
+  const csv = [table.head, ...table.rows].map(r => r.map(csvCell).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `TTU_${$('course').value.trim() || 'Report'}_Sec${$('section').value}_${mode}.csv`; a.click();
+};
+
+sb.channel('admin-attendance').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'attendance' },
+  () => { if (mode === 'daily') refresh(); }).subscribe();
+</script>
+</body>
+</html>
