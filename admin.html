@@ -124,6 +124,7 @@ tr.flag td{background:#fef2f2;color:#b91c1c}
     <label style="margin-top:0">Reset a student's device</label>
     <input id="resetIndex" placeholder="DP/CEA/24/112" maxlength="13">
     <button class="btn grey" id="resetBtn">Reset device</button>
+    <button class="btn grey" id="allowBtn">Allow student on shared phone</button>
     <button class="btn red" id="logoutBtn" style="margin-top:20px">🔒 Logout</button>
   </aside>
 
@@ -283,6 +284,15 @@ $('resetBtn').onclick = async () => {
   if (!confirm(`Reset the registered device for ${idx}?`)) return;
   const { error } = await sb.rpc('reset_device_binding', { p_class_id: c.id, p_index_number: idx });
   alert(error ? 'Error: ' + error.message : '✅ Done. The student can register a new phone.');
+};
+
+$('allowBtn').onclick = async () => {
+  const c = cur(), idx = $('resetIndex').value.trim().toUpperCase();
+  if (!c) return alert('Select a course first.');
+  if (!/^[A-Z]{2}\/[A-Z]{3}\/\d{2}\/\d{3}$/.test(idx)) return alert('Enter a valid index number in the box above.');
+  if (!confirm(`Allow ${idx} to mark attendance even though their phone type matches another student's?`)) return;
+  const { error } = await sb.rpc('allow_student', { p_class_id: c.id, p_index_number: idx });
+  alert(error ? 'Error: ' + error.message : '✅ Allowed. The student can try again now.');
 };
 
 /* log (redraws only when the data really changed, so nothing flickers) */
