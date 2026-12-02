@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Student Portal | TTU Attendance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ttu-blue:#004085;--ttu-gold:#ffc107;--bg:#f1f5f9}
+body{font-family:'Inter',sans-serif;background:var(--bg);margin:0;display:flex;flex-direction:column;min-height:100vh;overflow-x:hidden}
+.header{background:var(--ttu-blue);color:#fff;padding:1.2rem;text-align:center;border-bottom:4px solid var(--ttu-gold)}
+.header h1{margin:0;font-size:1rem;letter-spacing:1px;text-transform:uppercase}
+.container{flex:1;display:flex;justify-content:center;align-items:center;padding:20px}
+.card{background:#fff;padding:2.5rem;border-radius:1.5rem;box-shadow:0 10px 25px rgba(0,0,0,.05);width:100%;max-width:400px;box-sizing:border-box;text-align:center}
+h2{color:var(--ttu-blue);margin:0 0 .5rem;font-size:1.3rem}
+p{color:#64748b;font-size:.85rem;margin-bottom:1.5rem}
+.form-group{margin-bottom:1.2rem;text-align:left}
+label{display:block;font-size:.7rem;font-weight:700;color:#475569;text-transform:uppercase;margin-bottom:.5rem}
+input{width:100%;padding:.9rem;border:1px solid #e2e8f0;border-radius:.7rem;box-sizing:border-box;font-size:16px}
+input:focus{border-color:var(--ttu-blue);outline:none}
+input[readonly]{background:#f1f5f9;color:#475569}
+#index{text-transform:uppercase}
+#index.invalid{border-color:#dc2626}
+#index.valid{border-color:#16a34a}
+.error-msg{color:#dc2626;font-size:.75rem;font-weight:600;margin-top:.4rem;display:none}
+.btn-submit{width:100%;padding:1rem;border:none;border-radius:.7rem;background:var(--ttu-blue);color:#fff;font-weight:700;cursor:pointer;font-size:1rem;margin-top:10px}
+.btn-submit:disabled{background:#cbd5e1;cursor:not-allowed}
+#status-msg{margin-top:1.5rem;padding:.8rem;border-radius:.6rem;font-size:.8rem;font-weight:600}
+.error{background:#fef2f2;color:#dc2626}
+.success{background:#f0fdf4;color:#16a34a}
+.footer{padding:1.5rem;text-align:center;font-size:.7rem;color:#94a3b8}
+#timer-banner{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;padding:8px;border-radius:8px;font-size:.8rem;font-weight:700;margin-bottom:1.2rem;display:none}
+.verified-card{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:14px;padding:18px;margin-top:15px;text-align:left}
+.verified-row{font-size:.85rem;margin-bottom:6px;color:#334155}
+</style>
+</head>
+<body>
+<div class="header"><h1>Department Of Mechanical Engineering</h1></div>
+<div class="container">
+  <div class="card" id="main-content">
+    <div id="timer-banner">⏳ Time Remaining: <span id="time-left">--:--</span></div>
+    <h2 id="class-title">Verifying Session...</h2>
+    <p id="portal-sub">Enter your academic details to sign in.</p>
+    <div id="form-body">
+      <div class="form-group"><label>Full Student Name</label><input type="text" id="name" placeholder="eg. John Mensah" maxlength="100"></div>
+      <div class="form-group"><label>Index Number</label>
+        <input type="text" id="index" placeholder="eg. DP/CEA/24/112" maxlength="13" autocomplete="off">
+        <div id="index-error" class="error-msg">Invalid format. Must match eg. DP/CEA/24/112</div></div>
+      <button id="submit-btn" class="btn-submit" disabled>Verifying Location...</button>
+      <div id="status-msg" class="error">⏳ Initializing Secure GPS...</div>
+    </div>
+  </div>
+</div>
+<div class="footer">OFFICIAL TTU ATTENDANCE PORTAL<br>&copy; 2026 Department of Mechanical Engineering</div>
+
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const supabase = createClient('https://rzvuaedbudiucsgpxzdj.supabase.co', 'sb_publishable_6hh1yNPLUaKfby9oSdVK8g_EQDVFj5a');
+
+const $ = id => document.getElementById(id);
+const classId = (new URLSearchParams(location.search).get('class') || '').trim().toLowerCase();
+const indexPattern = /^[A-Z]{2}\/[A-Z]{3}\/\d{2}\/\d{3}$/;
+let sessionId = null, sessionOpen = false, countdown = null, pollTimer = null;
+let sLat = null, sLng = null, inRange = false;
+
+/* ---------- Device ID (no screen size: rotating the phone no longer changes it) ---------- */
+function getDeviceId() {
+  let s = null;
+  try { s = localStorage.getItem('ttu_hw_token'); } catch (e) {}
+  if (!s) { const m = document.cookie.match(/(?:^|; )ttu_hw_token=([^;]*)/); if (m) s = decodeURIComponent(m[1]); }
+  if (!s) s = 'ID_' + (crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+  try { localStorage.setItem('ttu_hw_token', s); } catch (e) {}
+  try { document.cookie = `ttu_hw_token=${encodeURIComponent(s)}; expires=${new Date(Date.now() + 365*864e5).toUTCString()}; path=/; SameSite=Lax`; } catch (e) {}
+  return s.slice(0, 140);
+}
+const deviceId = getDeviceId();
+
+/* ---------- Screens (textContent only: no HTML injection) ---------- */
+function stopTimers() { clearInterval(countdown); clearInterval(pollTimer); }
+function showScreen(title, msg, color = '#dc2626') {
+  stopTimers();
+  $('main-content').innerHTML = '<h2></h2><p style="font-weight:600;margin-top:1rem"></p>';
+  $('main-content').querySelector('h2').textContent = title;
+  const p = $('main-content').querySelector('p'); p.textContent = msg; p.style.color = color;
+}
+function showMarked(name, idx, time, note) {
+  stopTimers();
+  $('main-content').innerHTML = `<h2>✅ Attendance Confirmed</h2>
+    <p style="color:#16a34a;font-weight:600;margin-bottom:1rem">${note}</p>
+    <div class="verified-card">
+      <div class="verified-row"><strong>Student:</strong> <span id="v-name"></span></div>
+      <div class="verified-row"><strong>Index No:</strong> <span id="v-idx"></span></div>
+      <div class="verified-row"><strong>Status:</strong> Present (GPS Verified)</div>
+      <div class="verified-row"><strong>Time:</strong> <span id="v-time"></span></div>
+    </div>
+    <p style="font-size:.75rem;color:#94a3b8;margin-top:1.5rem">🔒 Multiple submissions on the same device are strictly prohibited.</p>`;
+  $('v-name').textContent = name; $('v-idx').textContent = idx; $('v-time').textContent = time;
+}
+function startCountdown(sec) {
+  clearInterval(countdown);
+  $('timer-banner').style.display = 'block';
+  const tick = () => {
+    if (sec <= 0) { showScreen('⛔ Attendance Closed', 'The time limit for this attendance session has expired.'); return; }
+    $('time-left').textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    sec--;
+  };
+  tick(); countdown = setInterval(tick, 1000);
+}
+
+/* ---------- Index number formatting ---------- */
+const indexInput = $('index');
+function validateIndex(show = false) {
+  const v = indexInput.value.trim();
+  if (indexPattern.test(v)) { indexInput.className = 'valid'; $('index-error').style.display = 'none'; return true; }
+  indexInput.className = (show || v.length === 13) ? 'invalid' : '';
+  $('index-error').style.display = (show || v.length === 13) ? 'block' : 'none';
+  return false;
+}
+indexInput.addEventListener('input', function (e) {
+  if (e.inputType === 'deleteContentBackward') { validateIndex(); return; }
+  const raw = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  let f = '';
+  for (let i = 0; i < raw.length && f.length < 13; i++) {
+    const ch = raw[i], n = f.replace(/\//g, '').length;
+    if (n < 2) { if (/[A-Z]/.test(ch)) f += ch; }
+    else if (n < 5) { if (f.length === 2) f += '/'; if (/[A-Z]/.test(ch)) f += ch; }
+    else if (n < 7) { if (f.length === 6) f += '/'; if (/[0-9]/.test(ch)) f += ch; }
+    else if (n < 10) { if (f.length === 9) f += '/'; if (/[0-9]/.test(ch)) f += ch; }
+  }
+  this.value = f; validateIndex();
+});
+indexInput.addEventListener('blur', () => { if (indexInput.value.trim()) validateIndex(true); });
+
+/* ---------- Session ---------- */
+async function poll() {
+  const { data } = await supabase.rpc('get_active_session', { p_class_id: classId, p_device_id: deviceId });
+  if (data && data.success && (!data.is_open || data.session_id !== sessionId)) {
+    showScreen('⛔ Attendance Closed', 'The lecturer has closed this attendance session.');
+  }
+}
+
+async function init() {
+  if (!classId) { showScreen('❌ Invalid Link', 'No class specified. Please scan the official lecturer QR code.', '#64748b'); return; }
+  const { data: s, error } = await supabase.rpc('get_active_session', { p_class_id: classId, p_device_id: deviceId });
+  if (error || !s || !s.success) {
+    $('class-title').textContent = 'Class Not Found';
+    $('portal-sub').textContent = 'Please verify with the lecturer that this session has been opened.';
+    $('form-body').style.display = 'none'; return;
+  }
+  if (s.device_already_marked) {
+    const t = s.marked_at ? new Date(s.marked_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today';
+    showMarked(s.marked_student, s.marked_index, t, 'Attendance has already been marked on this device.'); return;
+  }
+  if (!s.is_open || s.session_status !== 'OPEN' || s.remaining_seconds <= 0) {
+    showScreen('⛔ Attendance Closed', 'Attendance for this session is closed.'); return;
+  }
+  sessionId = s.session_id; sessionOpen = true;
+  $('class-title').textContent = s.name || 'Attendance Sign-in';
+  if (s.bound_index) {   // this phone is already registered to a student for this course
+    $('name').value = s.bound_student || ''; $('name').readOnly = true;
+    indexInput.value = s.bound_index; indexInput.readOnly = true; validateIndex();
+    $('portal-sub').textContent = 'This device is registered to your index number for this course.';
+  }
+  startCountdown(s.remaining_seconds);
+  pollTimer = setInterval(poll, 10000);
+}
+init();
+
+/* ---------- GPS: distance is checked by the SERVER; coordinates of the room never reach this page ---------- */
+const status = $('status-msg'), btn = $('submit-btn');
+function setStatus(msg, ok, label, enable) {
+  status.textContent = msg; status.className = ok ? 'success' : 'error';
+  btn.disabled = !enable; btn.textContent = label;
+}
+navigator.geolocation.watchPosition(
+  pos => { sLat = pos.coords.latitude; sLng = pos.coords.longitude; },
+  () => setStatus('❌ Please allow GPS access in your browser settings.', false, 'GPS Required', false),
+  { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+);
+async function checkRange() {
+  if (!sessionOpen || sLat === null || btn.dataset.busy) return;
+  const { data } = await supabase.rpc('check_in_range', { p_class_id: classId, p_lat: sLat, p_lng: sLng });
+  if (!data || !data.success) return;
+  if (!data.room_set) return setStatus('⚠️ Lecturer has not set Room GPS yet!', false, 'Awaiting Room GPS...', false);
+  inRange = data.in_range;
+  if (inRange) setStatus('📍 Location Verified', true, 'Confirm Attendance', true);
+  else setStatus('❌ You are too far from the classroom.', false, 'Out of Range', false);
+}
+setInterval(checkRange, 4000);
+
+/* ---------- Submit (the database trigger re-checks everything) ---------- */
+btn.addEventListener('click', async () => {
+  const name = $('name').value.trim(), index = indexInput.value.trim();
+  if (!name) return alert('Please enter your full student name.');
+  if (!validateIndex(true)) return alert('Invalid Index Number format! Example: DP/CEA/24/112');
+  if (sLat === null) return alert('GPS location not available yet.');
+
+  btn.disabled = true; btn.dataset.busy = '1'; btn.textContent = 'Verifying & Recording...';
+  const { error } = await supabase.from('attendance').insert([{
+    class_id: classId, session_id: sessionId, student: name,
+    index_number: index, device_id: deviceId, lat: sLat, lng: sLng
+  }]);
+  delete btn.dataset.busy;
+
+  if (error) {
+    btn.disabled = false; btn.textContent = 'Confirm Attendance';
+    const m = error.message || '';
+    if (m.includes('already been marked on this device')) {
+      showMarked(name, index, 'Earlier', 'Attendance has already been marked on this device.');
+      return alert('Attendance has already been marked on this device for this session.');
+    }
+    if (m.includes('registered to a different')) return alert('❌ ' + m);
+    if (m.includes('already marked attendance')) return alert('This Index Number has already marked attendance for this session.');
+    if (m.includes('outside the allowed range')) return alert('❌ You are outside the allowed range for this class.');
+    if (m.includes('expired') || m.includes('closed')) { showScreen('⛔ Attendance Closed', 'The attendance window has ended.'); return; }
+    return alert('Submission Error: ' + m);
+  }
+  showMarked(name, index, new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), 'Your attendance has been recorded.');
+});
+</script>
+</body>
+</html>
