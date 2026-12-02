@@ -2,114 +2,139 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Department Admin | TTU Mechanical Engineering</title>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{--blue:#004085;--gold:#ffc107;--bg:#f4f7fa}
+:root{--blue:#004085;--gold:#ffc107;--bg:#f4f7fa;--pw:340px}
 [hidden]{display:none!important}
-*{box-sizing:border-box}
-body{font-family:'Inter',sans-serif;background:var(--bg);margin:0;color:#1e293b}
-#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--blue),#001a35);padding:20px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+html,body{margin:0;overflow-x:hidden;background:var(--bg)}
+body{font-family:'Inter',sans-serif;color:#1e293b;min-height:100dvh}
+body.lock{overflow:hidden}
+
+/* login */
+#login{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--blue),#001a35);padding:20px;z-index:100}
 .login-card{background:#fff;padding:2rem;border-radius:1.5rem;width:100%;max-width:340px;text-align:center}
 .login-card h2{color:var(--blue);margin:0 0 1rem}
-.top{background:var(--blue);color:#fff;padding:12px 16px;font-weight:700;border-bottom:4px solid var(--gold);display:flex;justify-content:space-between;align-items:center}
-.top button{background:#ffffff22;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:600}
-.tabs{display:none}
-.wrap{display:grid;grid-template-columns:340px 1fr;gap:16px;padding:16px;max-width:1200px;margin:auto}
-.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px}
-@media(max-width:800px){
-  .wrap{grid-template-columns:1fr;padding:10px}
-  .tabs{display:flex;position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #e2e8f0}
-  .tabs button{flex:1;padding:14px;border:0;background:#fff;font-weight:700;font-size:15px;color:#64748b;border-bottom:3px solid transparent}
-  .tabs button.on{color:var(--blue);border-bottom-color:var(--blue)}
-  body[data-tab="class"] #logPanel{display:none}
-  body[data-tab="log"] #classPanel{display:none}
+
+/* top bar */
+.top{position:fixed;top:0;left:0;right:0;height:56px;background:var(--blue);color:#fff;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:3px solid var(--gold);z-index:30}
+.top h1{font-size:15px;margin:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+#menuBtn{background:#ffffff22;border:0;color:#fff;width:40px;height:40px;border-radius:10px;font-size:20px;cursor:pointer;flex:none}
+.pill{background:var(--gold);color:#000;font-weight:700;font-size:13px;border-radius:20px;padding:6px 12px;flex:none}
+
+/* side panel */
+#panel{position:fixed;top:56px;bottom:0;left:0;width:var(--pw);max-width:88vw;background:#fff;border-right:1px solid #e2e8f0;padding:16px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;z-index:20;transform:translate3d(0,0,0);transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+#shade{position:fixed;inset:56px 0 0 0;background:rgba(0,0,0,.4);z-index:15;opacity:0;pointer-events:none;transition:opacity .28s}
+main{margin-left:var(--pw);padding:76px 20px 24px;min-height:100dvh}
+@media(max-width:899px){
+  #panel{transform:translate3d(-105%,0,0);box-shadow:none}
+  body.open #panel{transform:translate3d(0,0,0);box-shadow:12px 0 40px rgba(0,0,0,.25)}
+  body.open #shade{opacity:1;pointer-events:auto}
+  main{margin-left:0;padding:72px 12px 24px}
 }
+@media(min-width:900px){#menuBtn{display:none}}
+
 label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;margin-top:12px;display:block}
-input,select{width:100%;padding:12px;margin-top:5px;border:1px solid #e2e8f0;border-radius:10px;font-size:16px;background:#f8fafc}
-.btn{width:100%;padding:13px;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer;font-size:15px}
+input,select{width:100%;height:46px;padding:0 12px;margin-top:5px;border:1px solid #e2e8f0;border-radius:10px;font-size:16px;background:#f8fafc;color:#1e293b}
+.btn{width:100%;height:46px;border:0;border-radius:10px;font-weight:700;margin-top:10px;cursor:pointer;font-size:15px}
 .blue{background:var(--blue);color:#fff}.gold{background:var(--gold)}.green{background:#10b981;color:#fff}
 .red{background:#fee2e2;color:#dc2626}.grey{background:#f1f5f9;color:#475569}
 .btn:disabled{opacity:.6}
-.row{display:flex;gap:8px}.row>*{flex:1}
-#info{background:#f8fafc;border-radius:10px;padding:10px;font-size:13px;margin-top:10px;line-height:1.6}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+hr{border:0;border-top:1px solid #f1f5f9;margin:16px 0}
+#info{background:#f8fafc;border-radius:10px;padding:10px;font-size:13px;margin-top:10px;line-height:1.6;min-height:56px}
 #timer{margin-top:10px;padding:10px;border-radius:10px;background:#fef2f2;color:#dc2626;font-weight:700;font-size:13px;text-align:center}
-#qr{display:flex;justify-content:center;margin:14px 0;padding:8px;background:#fff;border:1px solid #eee;border-radius:12px}
-.stat{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.stat b{font-size:26px}
-.tbl{overflow-x:auto;border:1px solid #e2e8f0;border-radius:12px}
-table{width:100%;border-collapse:collapse;min-width:380px}
-th{background:#f8fafc;padding:10px;text-align:left;font-size:11px;color:#64748b;text-transform:uppercase}
-td{padding:10px;border-bottom:1px solid #f1f5f9;font-size:14px}
+#qr{display:flex;justify-content:center;align-items:center;margin:14px auto 0;width:190px;height:190px;padding:10px;background:#fff;border:1px solid #eee;border-radius:12px}
+
+/* main */
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:14px}
+.head h2{margin:0;color:var(--blue);font-size:18px}
+.head p{margin:2px 0 0;color:#64748b;font-size:13px}
+.head input{width:150px;margin:0}
+.tbl{background:#fff;border:1px solid #e2e8f0;border-radius:14px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;min-width:360px}
+th{background:#f8fafc;padding:12px;text-align:left;font-size:11px;color:#64748b;text-transform:uppercase}
+td{padding:12px;border-bottom:1px solid #f1f5f9;font-size:14px}
 tr.flag td{background:#fef2f2;color:#b91c1c}
+.note{font-size:12px;color:#94a3b8;margin-top:10px}
 </style>
 </head>
-<body data-tab="class">
+<body>
 
 <div id="login">
   <div class="login-card">
     <div style="font-size:38px">🛡️</div>
     <h2>Department Portal</h2>
     <input type="email" id="email" placeholder="Admin email" autocomplete="username">
-    <input type="password" id="pass" placeholder="Password" autocomplete="current-password" style="margin-top:10px">
+    <input type="password" id="pass" placeholder="Password" autocomplete="current-password">
     <button class="btn blue" id="loginBtn">Sign in</button>
   </div>
 </div>
 
 <div id="app" hidden>
-  <div class="top"><span>TTU Attendance Admin</span><button id="logoutBtn">Logout</button></div>
-  <div class="tabs"><button id="tabClass" class="on">Class</button><button id="tabLog">Log</button></div>
-  <div class="wrap">
+  <header class="top">
+    <button id="menuBtn" aria-label="Menu">☰</button>
+    <h1 id="topTitle">TTU Attendance</h1>
+    <span class="pill"><span id="count">0</span> present</span>
+  </header>
+  <div id="shade"></div>
 
-    <section class="card" id="classPanel">
-      <label style="margin-top:0">Class</label>
-      <select id="groupSel"></select>
-      <label>Course</label>
-      <select id="saved"></select>
-      <div id="info" hidden></div>
+  <aside id="panel">
+    <label style="margin-top:0">Class</label>
+    <select id="groupSel"></select>
+    <label>Course</label>
+    <select id="saved"></select>
+    <div id="info" hidden></div>
+    <div class="row">
+      <button class="btn grey" id="newBtn">+ Add course</button>
+      <button class="btn grey" id="editBtn">Edit</button>
+    </div>
+
+    <div id="form" hidden>
+      <hr>
       <div class="row">
-        <button class="btn grey" id="newBtn">+ Add course</button>
-        <button class="btn grey" id="editBtn">Edit</button>
+        <div><label style="margin-top:0">Level</label><select id="nLevel"><option>100</option><option>200</option><option>300</option><option>400</option></select></div>
+        <div><label style="margin-top:0">Class</label><select id="nSection"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
       </div>
+      <label>Course name</label><input id="nCourse" placeholder="eg. Thermodynamics">
+      <label>Lecturer name</label><input id="nLecturer" placeholder="Lecturer name">
+      <button class="btn blue" id="saveClassBtn">Save course</button>
+    </div>
 
-      <div id="form" hidden>
-        <hr>
-        <div class="row">
-          <div><label>Level</label><select id="nLevel"><option>100</option><option>200</option><option>300</option><option>400</option></select></div>
-          <div><label>Class</label><select id="nSection"><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option></select></div>
-        </div>
-        <label>Course name</label><input id="nCourse" placeholder="eg. Thermodynamics">
-        <label>Lecturer name</label><input id="nLecturer" placeholder="Lecturer name">
-        <button class="btn blue" id="saveClassBtn">Save course</button>
-      </div>
+    <hr>
+    <label style="margin-top:0">Attendance duration</label>
+    <select id="duration"><option value="5">5 Minutes</option><option value="10" selected>10 Minutes</option><option value="15">15 Minutes</option><option value="20">20 Minutes</option><option value="30">30 Minutes</option><option value="60">1 Hour</option></select>
+    <div id="timer" hidden>⏳ Closes in: <span id="left">--:--</span></div>
+    <button class="btn blue" id="openBtn">📍 Open attendance</button>
+    <button class="btn red" id="endBtn" hidden>End attendance now</button>
+    <div id="qr"></div>
 
-      <hr>
-      <button class="btn grey" id="locBtn">📍 Set location for this whole class (use your phone)</button>
-      <label>Attendance duration</label>
-      <select id="duration"><option value="5">5 Minutes</option><option value="10" selected>10 Minutes</option><option value="15">15 Minutes</option><option value="20">20 Minutes</option><option value="30">30 Minutes</option><option value="60">1 Hour</option></select>
-      <div id="timer" hidden>⏳ Closes in: <span id="left">--:--</span></div>
-      <button class="btn blue" id="openBtn">Open attendance</button>
-      <button class="btn red" id="endBtn" hidden>End attendance now</button>
-      <div id="qr"></div>
+    <hr>
+    <div class="row">
+      <button class="btn gold" id="semBtn" style="margin-top:0">Semester</button>
+      <button class="btn grey" id="dayBtn" style="margin-top:0">Daily</button>
+    </div>
+    <button class="btn green" id="csvBtn">Export CSV</button>
 
-      <hr>
-      <label>Reset a student's device</label>
-      <input id="resetIndex" placeholder="DP/CEA/24/112" maxlength="13">
-      <button class="btn grey" id="resetBtn">Reset device</button>
-    </section>
+    <hr>
+    <label style="margin-top:0">Reset a student's device</label>
+    <input id="resetIndex" placeholder="DP/CEA/24/112" maxlength="13">
+    <button class="btn grey" id="resetBtn">Reset device</button>
+    <button class="btn red" id="logoutBtn" style="margin-top:20px">🔒 Logout</button>
+  </aside>
 
-    <section class="card" id="logPanel">
-      <div class="stat"><div><div id="countLabel" style="font-size:11px;color:#64748b;font-weight:700">PRESENT</div><b id="count">0</b></div>
-        <div style="width:150px"><input type="date" id="date" style="margin:0"></div></div>
-      <h3 id="title" style="margin:0 0 4px;color:var(--blue)">Attendance Log</h3>
-      <p id="sub" style="color:#64748b;font-size:13px;margin:0 0 12px"></p>
-      <div class="row"><button class="btn gold" id="semBtn" style="margin-top:0">Semester</button><button class="btn grey" id="dayBtn" style="margin-top:0">Daily</button><button class="btn green" id="csvBtn" style="margin-top:0">Export</button></div>
-      <div class="tbl" style="margin-top:12px"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div>
-      <p style="font-size:12px;color:#94a3b8">Red rows ⚠ = same phone type on the same network used for different index numbers. Check them.</p>
-    </section>
-  </div>
+  <main>
+    <div class="head">
+      <div><h2 id="title">Attendance Log</h2><p id="sub"></p></div>
+      <input type="date" id="date">
+    </div>
+    <div class="tbl"><table><thead><tr id="head"></tr></thead><tbody id="list"></tbody></table></div>
+    <p class="note">Red rows ⚠ = same phone type on the same network used for different index numbers. Please check them.</p>
+  </main>
 </div>
 
 <script type="module">
@@ -117,37 +142,43 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 const SUPABASE_URL = 'https://rzvuaedbudiucsgpxzdj.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_6hh1yNPLUaKfby9oSdVK8g_EQDVFj5a';
 const STUDENT_PAGE_URL = 'https://ygideon75-cpu.github.io/newattendance/';
-const MAX_GPS_ERROR_M = 50;
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+/* Login lasts only for this browser tab: closing it signs you out. Old saved logins are removed. */
+try { Object.keys(localStorage).filter(k => k.startsWith('sb-')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: window.sessionStorage, persistSession: true, autoRefreshToken: true } });
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let mode = 'daily', countdown = null, classes = [], table = { head: [], rows: [], flags: [] };
+let mode = 'daily', countdown = null, classes = [], table = { head: [], rows: [], flags: [] }, lastSig = '', started = false;
 const cur = () => classes.find(c => c.id === $('saved').value);
+const gKey = c => `${c.level}|${c.section}`;
+const gLabel = (l, sec) => `Mechanical ${Math.round(parseInt(l) / 100) || l}${sec}`;
 const d0 = new Date(); $('date').value = `${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
 
-/* tabs (phone) */
-const tab = t => { document.body.dataset.tab = t; $('tabClass').className = t === 'class' ? 'on' : ''; $('tabLog').className = t === 'log' ? 'on' : ''; };
-$('tabClass').onclick = () => tab('class'); $('tabLog').onclick = () => tab('log');
+/* side panel */
+const setPanel = on => { document.body.classList.toggle('open', on); document.body.classList.toggle('lock', on && innerWidth < 900); };
+$('menuBtn').onclick = () => setPanel(!document.body.classList.contains('open'));
+$('shade').onclick = () => setPanel(false);
 
 /* login */
-function showApp() { $('login').hidden = true; $('app').hidden = false; loadClasses(); setInterval(() => { if (mode === 'daily') refresh(); }, 10000); }
+function showApp() {
+  $('login').hidden = true; $('app').hidden = false;
+  if (!started) { started = true; loadClasses(); setInterval(() => { if (mode === 'daily') refresh(); }, 10000); }
+}
 async function login() {
   $('loginBtn').disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
   if (error) { $('loginBtn').disabled = false; return alert('Denied: ' + error.message); }
   const { data: ok } = await sb.rpc('is_admin');
   if (!ok) { await sb.auth.signOut(); $('loginBtn').disabled = false; return alert('Denied: not an administrator.'); }
-  $('loginBtn').disabled = false; showApp();
+  $('loginBtn').disabled = false; $('pass').value = ''; showApp();
 }
 $('loginBtn').onclick = login;
 $('pass').addEventListener('keydown', e => { if (e.key === 'Enter') login(); });
 $('logoutBtn').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 sb.auth.getSession().then(async ({ data }) => { if (data.session) { const { data: ok } = await sb.rpc('is_admin'); if (ok) showApp(); } });
 
-/* classes */
-const gKey = c => `${c.level}|${c.section}`;
-const gLabel = (l, sec) => `Mechanical ${Math.round(parseInt(l) / 100) || l}${sec}`;
+/* classes -> courses */
 async function loadClasses(selectId) {
   const { data } = await sb.from('classes').select('id,name,level,section,lecturer_name,lat,lng').order('level').order('section').order('name');
   classes = data || [];
@@ -155,7 +186,7 @@ async function loadClasses(selectId) {
   const keepGroup = target ? gKey(target) : $('groupSel').value;
   const groups = [...new Set(classes.map(gKey))];
   $('groupSel').innerHTML = groups.length
-    ? groups.map(g => { const [l, sec] = g.split('|'); return `<option value="${esc(g)}">${esc(gLabel(l, sec))}</option>`; }).join('')
+    ? groups.map(g => { const [l, s] = g.split('|'); return `<option value="${esc(g)}">${esc(gLabel(l, s))}</option>`; }).join('')
     : '<option value="">-- No classes yet --</option>';
   if (groups.includes(keepGroup)) $('groupSel').value = keepGroup;
   fillCourses(target ? target.id : null);
@@ -169,19 +200,25 @@ function fillCourses(keepId) {
   onSelect();
 }
 function onSelect() {
-  const c = cur(); stopTimer();
+  const c = cur(); stopTimer(); lastSig = '';
   $('info').hidden = !c;
+  $('qr').innerHTML = '';
   if (c) {
-    $('info').innerHTML = `👤 <b>${esc(c.lecturer_name || 'No lecturer')}</b><br>📍 Room location for this class: ${c.lat != null ? '<b style="color:#16a34a">set ✓</b>' : '<b style="color:#dc2626">not set</b>'}`;
+    $('info').innerHTML = `👤 Lecturer: <b>${esc(c.lecturer_name || 'Not set')}</b><br>📍 Room location: ${c.lat != null ? '<b style="color:#16a34a">set ✓</b>' : '<b style="color:#64748b">set when you open attendance</b>'}`;
+    new QRCode($('qr'), { text: `${STUDENT_PAGE_URL}?class=${encodeURIComponent(c.id)}`, width: 168, height: 168 });
     checkSession();
   }
   refresh();
 }
-$('saved').onchange = onSelect;
 $('groupSel').onchange = () => fillCourses();
-$('newBtn').onclick = () => { const g = cur(); if (g) { $('nLevel').value = g.level; $('nSection').value = g.section; } $('nCourse').value = ''; $('nLecturer').value = ''; $('nCourse').disabled = $('nLevel').disabled = $('nSection').disabled = false; $('form').hidden = false; };
+$('saved').onchange = onSelect;
+$('newBtn').onclick = () => {
+  const g = cur(); if (g) { $('nLevel').value = g.level; $('nSection').value = g.section; }
+  $('nCourse').value = ''; $('nLecturer').value = '';
+  $('nCourse').disabled = $('nLevel').disabled = $('nSection').disabled = false; $('form').hidden = false;
+};
 $('editBtn').onclick = () => {
-  const c = cur(); if (!c) return alert('Select a class first.');
+  const c = cur(); if (!c) return alert('Select a course first.');
   $('nLevel').value = c.level; $('nSection').value = c.section; $('nCourse').value = c.name; $('nLecturer').value = c.lecturer_name || '';
   $('nCourse').disabled = $('nLevel').disabled = $('nSection').disabled = true; $('form').hidden = false;
 };
@@ -194,32 +231,18 @@ $('saveClassBtn').onclick = async () => {
   $('form').hidden = true; await loadClasses(id); alert('✅ Course saved.');
 };
 
-/* room location: only accept an accurate GPS fix (PCs are not accurate) */
-function accurateFix(ms = 25000) {
+/* session: one step = take this device's GPS + open */
+function getFix(ms = 10000) {
   return new Promise((res, rej) => {
     let best = null, wid, t;
-    const done = fn => { navigator.geolocation.clearWatch(wid); clearTimeout(t); fn(); };
+    const done = f => { navigator.geolocation.clearWatch(wid); clearTimeout(t); f(); };
     wid = navigator.geolocation.watchPosition(p => {
       if (!best || p.coords.accuracy < best.coords.accuracy) best = p;
-      if (p.coords.accuracy <= MAX_GPS_ERROR_M) done(() => res(p));
-    }, e => done(() => rej(e)), { enableHighAccuracy: true, maximumAge: 0 });
+      if (p.coords.accuracy <= 30) done(() => res(best));
+    }, e => done(() => best ? res(best) : rej(e)), { enableHighAccuracy: true, maximumAge: 0 });
     t = setTimeout(() => done(() => best ? res(best) : rej(new Error('No GPS signal'))), ms);
   });
 }
-$('locBtn').onclick = async () => {
-  const c = cur(); if (!c) return alert('Select or create a class first.');
-  $('locBtn').disabled = true; $('locBtn').textContent = '⏳ Getting accurate GPS (stand in the room)...';
-  const reset = () => { $('locBtn').disabled = false; $('locBtn').textContent = '📍 Set location for this whole class (use your phone)'; };
-  try {
-    const p = await accurateFix();
-    if (p.coords.accuracy > MAX_GPS_ERROR_M) { reset(); return alert(`This device's location is only accurate to about ${Math.round(p.coords.accuracy)} m (computers guess from Wi-Fi). Open this page on your PHONE, stand in the classroom and set the location there.`); }
-    const { error } = await sb.rpc('set_class_location', { p_class_id: c.id, p_lat: p.coords.latitude, p_lng: p.coords.longitude });
-    reset(); if (error) return alert('Error: ' + error.message);
-    alert(`✅ Room location saved (accurate to ${Math.round(p.coords.accuracy)} m).`); loadClasses(c.id);
-  } catch (e) { reset(); alert('GPS failed: ' + e.message); }
-};
-
-/* session */
 function stopTimer() { clearInterval(countdown); $('timer').hidden = true; $('endBtn').hidden = true; }
 function startTimer(sec) {
   clearInterval(countdown); $('timer').hidden = false; $('endBtn').hidden = false;
@@ -232,12 +255,20 @@ async function checkSession() {
   if (data && data.is_open && data.remaining_seconds > 0) startTimer(data.remaining_seconds); else stopTimer();
 }
 $('openBtn').onclick = async () => {
-  const c = cur(); if (!c) return alert('Select or create a class first.');
-  if (c.lat == null) return alert('Set the room location first (use your phone, inside the classroom).');
-  const mins = parseInt($('duration').value) || 10;
-  const { error } = await sb.rpc('start_session', { p_class_id: c.id, p_duration_minutes: mins });
-  if (error) return alert('Error: ' + error.message);
-  startTimer(mins * 60); alert(`✅ Attendance OPEN for ${mins} minutes.`);
+  const c = cur(); if (!c) return alert('Select or add a course first.');
+  const mins = parseInt($('duration').value) || 10, b = $('openBtn');
+  b.disabled = true; b.textContent = '⏳ Getting GPS...';
+  const reset = () => { b.disabled = false; b.textContent = '📍 Open attendance'; };
+  try {
+    const p = await getFix(), acc = Math.round(p.coords.accuracy);
+    if (acc > 100 && !confirm(`This device's location is only accurate to about ${acc} m. Students may be told they are too far. Continue anyway? (A phone is more accurate.)`)) return reset();
+    let r = await sb.rpc('set_class_location', { p_class_id: c.id, p_lat: p.coords.latitude, p_lng: p.coords.longitude });
+    if (r.error) throw r.error;
+    r = await sb.rpc('start_session', { p_class_id: c.id, p_duration_minutes: mins });
+    if (r.error) throw r.error;
+    reset(); alert(`✅ Attendance OPEN for ${mins} minutes (location accurate to ${acc} m).`);
+    setPanel(false); loadClasses(c.id);
+  } catch (e) { reset(); alert('Error: ' + (e.message || e)); }
 };
 $('endBtn').onclick = async () => {
   const c = cur(); if (!c || !confirm('Close attendance now?')) return;
@@ -247,48 +278,48 @@ $('endBtn').onclick = async () => {
 };
 $('resetBtn').onclick = async () => {
   const c = cur(), idx = $('resetIndex').value.trim().toUpperCase();
-  if (!c) return alert('Select a class first.');
+  if (!c) return alert('Select a course first.');
   if (!/^[A-Z]{2}\/[A-Z]{3}\/\d{2}\/\d{3}$/.test(idx)) return alert('Enter a valid index number.');
   if (!confirm(`Reset the registered device for ${idx}?`)) return;
   const { error } = await sb.rpc('reset_device_binding', { p_class_id: c.id, p_index_number: idx });
   alert(error ? 'Error: ' + error.message : '✅ Done. The student can register a new phone.');
 };
 
-/* log + QR */
-function renderQR() {
-  $('qr').innerHTML = ''; const c = cur(); if (!c) return;
-  new QRCode($('qr'), { text: `${STUDENT_PAGE_URL}?class=${encodeURIComponent(c.id)}`, width: 170, height: 170 });
-}
+/* log (redraws only when the data really changed, so nothing flickers) */
 async function refresh() {
-  renderQR(); const c = cur();
-  if (!c) { table = { head: [], rows: [], flags: [] }; $('count').textContent = 0; $('title').textContent = 'Attendance Log'; $('sub').textContent = ''; return draw('Select a class.'); }
+  const c = cur();
+  if (!c) { table = { head: [], rows: [], flags: [] }; $('count').textContent = 0; $('topTitle').textContent = 'TTU Attendance'; $('title').textContent = 'Attendance Log'; $('sub').textContent = ''; return draw('Add or select a course.'); }
+  let t;
   if (mode === 'daily') {
     const d = $('date').value, st = new Date(d + 'T00:00:00').toISOString(), en = new Date(d + 'T23:59:59.999').toISOString();
     const { data } = await sb.from('attendance').select('created_at,student,index_number,flagged').eq('class_id', c.id).gte('created_at', st).lte('created_at', en).order('created_at', { ascending: false });
-    $('countLabel').textContent = 'PRESENT'; $('count').textContent = data ? data.length : 0;
-    table = { head: ['Time', 'Student', 'Index No.', 'Status'],
+    t = { head: ['Time', 'Student', 'Index No.', 'Status'],
       rows: (data || []).map(x => [new Date(x.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), x.student, x.index_number, x.flagged ? '⚠ Check' : 'Verified']),
       flags: (data || []).map(x => !!x.flagged) };
   } else {
     const { data } = await sb.from('attendance').select('student,index_number').eq('class_id', c.id);
     const sum = {}; (data || []).forEach(r => { (sum[r.index_number] ||= { name: r.student, n: 0 }).n++; });
     const s = Object.entries(sum).sort((a, b) => b[1].n - a[1].n);
-    $('countLabel').textContent = 'UNIQUE TOTAL'; $('count').textContent = s.length;
-    table = { head: ['Rank', 'Student', 'Index No.', 'Total'], rows: s.map(([i, v], k) => ['#' + (k + 1), v.name, i, v.n + ' Weeks']), flags: [] };
+    t = { head: ['Rank', 'Student', 'Index No.', 'Total'], rows: s.map(([i, v], k) => ['#' + (k + 1), v.name, i, v.n + ' Weeks']), flags: [] };
   }
+  const sig = mode + c.id + JSON.stringify(t);
+  if (sig === lastSig) return;
+  lastSig = sig; table = t;
+  $('count').textContent = t.rows.length;
+  $('topTitle').textContent = `${gLabel(c.level, c.section)} · ${c.name}`;
   $('title').textContent = `${gLabel(c.level, c.section)} · ${c.name}`;
-  $('sub').textContent = c.lecturer_name || '';
-  draw('No records found.');
+  $('sub').textContent = `Lecturer: ${c.lecturer_name || 'Not set'}${mode === 'semester' ? ' · Semester view' : ''}`;
+  draw('No records yet.');
 }
 function draw(msg) {
   $('head').innerHTML = table.head.map(h => `<th>${esc(h)}</th>`).join('');
   $('list').innerHTML = table.rows.length
     ? table.rows.map((r, i) => `<tr class="${table.flags[i] ? 'flag' : ''}">${r.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')
-    : `<tr><td colspan="4" style="text-align:center;padding:24px">${esc(msg)}</td></tr>`;
+    : `<tr><td colspan="4" style="text-align:center;padding:28px;color:#64748b">${esc(msg)}</td></tr>`;
 }
-$('date').onchange = () => { mode = 'daily'; refresh(); };
-$('semBtn').onclick = () => { mode = 'semester'; refresh(); };
-$('dayBtn').onclick = () => { mode = 'daily'; refresh(); };
+$('date').onchange = () => { mode = 'daily'; lastSig = ''; refresh(); };
+$('semBtn').onclick = () => { mode = 'semester'; lastSig = ''; refresh(); setPanel(false); };
+$('dayBtn').onclick = () => { mode = 'daily'; lastSig = ''; refresh(); setPanel(false); };
 const csvCell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 $('csvBtn').onclick = () => {
   if (!table.rows.length) return alert('Nothing to export.');
