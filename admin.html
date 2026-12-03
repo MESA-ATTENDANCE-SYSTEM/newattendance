@@ -142,6 +142,7 @@ tr.flag td{background:#fef2f2}
       <button class="nav" id="csvBtn" data-ico="download">Export CSV</button>
       <button class="nav" id="newBtn" data-ico="plus">Add course</button>
       <button class="nav" id="editBtn" data-ico="edit">Edit lecturer</button>
+      <button class="nav" id="delBtn" data-ico="trash">Delete course</button>
       <button class="nav" id="toolsBtn" data-ico="shield">Student tools</button>
 
       <div class="box" id="form" hidden>
@@ -163,7 +164,7 @@ tr.flag td{background:#fef2f2}
     </div>
 
     <div class="user">
-      <b>Administrator</b><small id="userEmail"></small>
+      <b id="userRole">Administrator</b><small id="userEmail"></small>
       <button id="logoutBtn" data-ico="logout">Sign out</button>
     </div>
   </aside>
@@ -214,6 +215,7 @@ const P = {
   shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',
   pin: '<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  trash: '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/>',
   stop: '<rect x="5" y="5" width="14" height="14" rx="2"/>',
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
@@ -224,7 +226,7 @@ document.querySelectorAll('[data-ico]').forEach(e => e.insertAdjacentHTML('after
 $('eyeBtn').innerHTML = svg('eye');
 $('eyeBtn').onclick = () => { const show = $('pass').type === 'password'; $('pass').type = show ? 'text' : 'password'; $('eyeBtn').innerHTML = svg(show ? 'eyeoff' : 'eye'); };
 
-let mode = 'daily', countdown = null, classes = [], table = { head: [], rows: [], flags: [] }, lastSig = '', started = false;
+let scope = { role: 'admin' }, mode = 'daily', countdown = null, classes = [], table = { head: [], rows: [], flags: [] }, lastSig = '', started = false;
 const cur = () => classes.find(c => c.id === $('saved').value);
 const gKey = c => `${c.level}|${c.section}`;
 const gLabel = (l, sec) => `Mechanical ${Math.round(parseInt(l) / 100) || l}${sec}`;
@@ -244,8 +246,10 @@ async function login() {
   $('loginBtn').disabled = true;
   const { data: d, error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('pass').value });
   if (error) { $('loginBtn').disabled = false; return alert('Denied: ' + error.message); }
-  const { data: ok } = await sb.rpc('is_admin');
-  if (!ok) { await sb.auth.signOut(); $('loginBtn').disabled = false; return alert('Denied: not an administrator.'); }
+  const { data: role } = await sb.rpc('my_role');
+  if (!role || role.role === 'none') { await sb.auth.signOut(); $('loginBtn').disabled = false; return alert('Denied: this account has no access. Ask the administrator.'); }
+  scope = role;
+  $('userRole').textContent = role.role === 'admin' ? 'Administrator' : `Course rep · ${gLabel(role.level, role.section)}`;
   $('loginBtn').disabled = false; $('pass').value = ''; showApp(d.user.email);
 }
 $('loginBtn').onclick = login;
@@ -286,19 +290,30 @@ $('groupSel').onchange = () => fillCourses();
 $('saved').onchange = onSelect;
 const openBox = id => { ['form', 'tools'].forEach(b => $(b).hidden = b !== id ? true : !$(b).hidden); };
 $('newBtn').onclick = () => {
-  const g = cur(); if (g) { $('nLevel').value = g.level; $('nSection').value = g.section; }
+  const g = cur() || (scope.role === 'rep' ? scope : null); if (g) { $('nLevel').value = g.level; $('nSection').value = g.section; }
   $('nCourse').value = ''; $('nLecturer').value = '';
-  $('nCourse').disabled = $('nLevel').disabled = $('nSection').disabled = false; openBox('form');
+  $('nCourse').disabled = false; $('nLevel').disabled = $('nSection').disabled = scope.role === 'rep'; openBox('form');
 };
 $('editBtn').onclick = () => {
   const c = cur(); if (!c) return alert('Select a course first.');
   $('nLevel').value = c.level; $('nSection').value = c.section; $('nCourse').value = c.name; $('nLecturer').value = c.lecturer_name || '';
   $('nCourse').disabled = $('nLevel').disabled = $('nSection').disabled = true; openBox('form');
 };
+$('delBtn').onclick = async () => {
+  const c = cur(); if (!c) return alert('Select a course first.');
+  if (!confirm(`Delete "${c.name}" from ${gLabel(c.level, c.section)}?`)) return;
+  const { count } = await sb.from('attendance').select('id', { count: 'exact', head: true }).eq('class_id', c.id);
+  let wipe = false;
+  if (count > 0) { if (!confirm(`This course has ${count} attendance records. Delete them too? (Export first if you need them.)`)) return; wipe = true; }
+  const { error } = await sb.rpc('delete_class', { p_class_id: c.id, p_delete_records: wipe });
+  if (error) return alert('Error: ' + error.message);
+  alert('✅ Course deleted.'); loadClasses();
+};
 $('toolsBtn').onclick = () => openBox('tools');
 $('saveClassBtn').onclick = async () => {
   const lvl = $('nLevel').value, sec = $('nSection').value, course = $('nCourse').value.trim(), lec = $('nLecturer').value.trim();
   if (!course || !lec) return alert('Enter both the course name and the lecturer name.');
+  if (!$('nCourse').disabled && !confirm(`Add "${course}" to ${gLabel(lvl, sec)}?`)) return;
   const id = `mechanical_${lvl}_${course.replace(/\s+/g, '_')}_${sec}`.toLowerCase();
   const { error } = await sb.rpc('save_class', { p_class_id: id, p_name: course, p_department: 'Mechanical', p_level: lvl, p_section: sec, p_lecturer_name: lec });
   if (error) return alert('Error: ' + error.message);
